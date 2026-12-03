@@ -157,6 +157,8 @@ pub struct ClearOutput {
 pub struct AddHighlightOutput {
     /// The rule as it was added to the user's highlight list, after defaults were applied.
     pub rule: HighlightRule,
+    /// Name of the group the rule was added to.
+    pub group: String,
     pub total_lines: usize,
     /// Lines matching a "focus" highlight rule, the new one included.
     pub focus_lines: usize,
@@ -348,10 +350,38 @@ pub struct AddHighlightParams {
     /// selection with its own color. Requires `is_regex`.
     #[serde(default)]
     pub advanced_selections: Vec<AdvancedSelectionParams>,
+    /// Name of the group of the Highlight tab to add the rule to (see get_highlights).
+    /// Default: the last group. A group with that name is created when none exists.
+    #[serde(default)]
+    pub group: Option<String>,
+}
+
+/// One group of the Highlight tab, with its rules in priority order.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(default)]
+pub struct HighlightGroup {
+    pub name: String,
+    pub rules: Vec<HighlightRule>,
+}
+
+#[derive(Serialize, schemars::JsonSchema)]
+pub struct HighlightsOutput {
+    /// Groups in order. Rules apply group after group, and in each group from first to
+    /// last: a later rule overrides the colors of an earlier one.
+    pub groups: Vec<HighlightGroup>,
+}
+
+/// Payload of the `mcp-add-highlight` event.
+#[derive(Clone, Serialize)]
+struct AddHighlightRequest<'a> {
+    rule: &'a HighlightRule,
+    /// Requested group name; `None` for the last group.
+    group: Option<&'a str>,
 }
 
 /// One highlight rule, in the shape the Highlight tab stores it.
-#[derive(Clone, Debug, PartialEq, Serialize, schemars::JsonSchema)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(default)]
 pub struct HighlightRule {
     pub text: String,
     pub color: String,
@@ -364,7 +394,8 @@ pub struct HighlightRule {
     pub remove: bool,
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, schemars::JsonSchema)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(default)]
 pub struct HighlightSelection {
     pub color: String,
     /// Comma-separated capture group numbers, e.g. `1,3`.
@@ -717,6 +748,19 @@ impl KazeMcp {
     }
 
     #[tool(
+        name = "get_highlights",
+        description = "The user's highlight rules, as shown in the Highlight tab: named groups in \
+                       order, each with its rules. Rules apply group after group, and in each \
+                       group from first to last. Call it to know which groups exist before \
+                       add_highlight, or to see which patterns the user already highlights."
+    )]
+    async fn get_highlights(&self) -> Json<HighlightsOutput> {
+        let state = self.app.state::<crate::AppState>();
+        let groups = state.highlight_groups.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        Json(HighlightsOutput { groups })
+    }
+
+    #[tool(
         name = "add_highlight",
         description = "Add a highlight rule to the user's Highlight tab, exactly as if they had \
                        filled a new row: a text or regex pattern plus its options (color, case \
@@ -725,25 +769,38 @@ impl KazeMcp {
                        user's window, or to flag lines as focus so get_focus_logs returns them. \
                        The rule is saved with the user's other rules and is applied to the lines \
                        already shown before this returns, so get_focus_logs includes the lines \
-                       it flags. Tell the user what you added — they can edit or delete it in the \
-                       Highlight tab."
+                       it flags. The rules are sorted into named groups (see get_highlights): \
+                       the rule goes at the end of `group`, created if no group has that name, \
+                       or of the last group without it. Tell the user what you added and where \
+                       — they can edit or delete it in the Highlight tab."
     )]
     async fn add_highlight(
         &self,
-        Parameters(params): Parameters<AddHighlightParams>,
+        Parameters(mut params): Parameters<AddHighlightParams>,
     ) -> Result<Json<AddHighlightOutput>, ErrorData> {
+        let group = params.group.take();
+        if group.as_deref().is_some_and(|name| name.trim().is_empty()) {
+            return Err(ErrorData::invalid_params("group must not be empty", None));
+        }
         let rule = build_highlight_rule(params).map_err(|e| ErrorData::invalid_params(e, None))?;
         // The Highlight tab owns the rule list: it appends the rule, saves it and sends the
         // updated list back to the backend, as for a rule the user adds by hand.
         let state = self.app.state::<crate::AppState>();
-        self.ask_window("mcp-add-highlight", &rule, &state.highlights_updated)
+        let request = AddHighlightRequest { rule: &rule, group: group.as_deref() };
+        self.ask_window("mcp-add-highlight", &request, &state.highlights_updated)
             .await?;
+        // Without a requested group, the rule went to the last group of the updated list
+        let group = group.unwrap_or_else(|| {
+            let groups = state.highlight_groups.lock().unwrap_or_else(|e| e.into_inner());
+            groups.last().map(|g| g.name.clone()).unwrap_or_default()
+        });
         // Done here rather than by the window's automatic refresh, so the lines already shown
         // are processed when the client reads them.
         crate::refresh(&self.app).await;
         let stats = self.store.stats().await;
         Ok(Json(AddHighlightOutput {
             rule,
+            group,
             total_lines: stats.total_lines,
             focus_lines: stats.focus_lines,
         }))
@@ -783,8 +840,9 @@ impl ServerHandler for KazeMcp {
                  among the newer lines, or arriving later)\n\
                  - get_all_logs only when you truly need everything; it paginates and a capture \
                  can be tens of thousands of lines\n\
+                 - get_highlights for the user's highlight rules, sorted into named groups\n\
                  - add_highlight to add a highlight rule to the user's window, e.g. to make what \
-                 you found stand out or to flag it as focus\n\n\
+                 you found stand out or to flag it as focus, in a group of your choice\n\n\
                  Line text is always raw, with no highlight markup. Ids are stable within a \
                  session; the buffer is a ring, so old lines can be evicted (dropped_lines in \
                  get_status says how many).",
@@ -885,6 +943,7 @@ mod tests {
             remove: false,
             whole_line: false,
             advanced_selections: Vec::new(),
+            group: None,
         }
     }
 
@@ -893,6 +952,29 @@ mod tests {
             groups: groups.to_vec(),
             color: color.map(str::to_string),
         }
+    }
+
+    #[test]
+    fn groups_are_read_from_the_shape_the_highlight_tab_stores() {
+        // Ids and unknown fields of the window are ignored
+        let groups: Vec<HighlightGroup> = serde_json::from_str(
+            r##"[{ "id": 1, "name": "Network", "rules": [{
+                "id": 2, "text": "(\\d+)", "color": "#112233", "is_regex": true,
+                "case_sensitive": false, "whole_line": false, "advanced": true,
+                "advanced_selections": [{ "id": 3, "color": "#445566", "selector": "1" }],
+                "focus": true, "remove": false }] },
+                { "id": 4, "name": "Empty", "rules": [] }]"##,
+        )
+        .unwrap();
+        assert_eq!(groups.len(), 2);
+        assert_eq!(groups[0].name, "Network");
+        assert_eq!(groups[0].rules[0].text, "(\\d+)");
+        assert!(!groups[0].rules[0].case_sensitive);
+        assert_eq!(
+            groups[0].rules[0].advanced_selections,
+            vec![HighlightSelection { color: "#445566".into(), selector: "1".into() }]
+        );
+        assert!(groups[1].rules.is_empty());
     }
 
     #[test]

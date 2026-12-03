@@ -163,6 +163,9 @@ struct AppState {
     serial_writer: Arc<Mutex<Option<Box<dyn SerialPort>>>>,
     /// Replaced as a whole by `set_highlights`, so each line only clones the `Arc`.
     highlights: Arc<Mutex<Arc<Vec<HighlightSettings>>>>,
+    /// Groups of the Highlight tab with their rules, as sent by `set_highlights`, for the MCP
+    /// `get_highlights` tool. The processing only uses the flat `highlights`.
+    highlight_groups: Arc<std::sync::Mutex<Vec<mcp::HighlightGroup>>>,
     message_id_counter: Arc<AtomicU64>,
     /// Number of the last marker inserted, so markers are numbered 1, 2, 3...
     marker_counter: Arc<AtomicU64>,
@@ -196,6 +199,7 @@ impl AppState {
             serial_connection: Arc::new(Mutex::new(None)),
             serial_writer: Arc::new(Mutex::new(None)),
             highlights: Default::default(),
+            highlight_groups: Default::default(),
             message_id_counter: Arc::new(AtomicU64::new(1)),
             marker_counter: Arc::new(AtomicU64::new(0)),
             // Default folder set in `setup`, once the paths are known
@@ -792,6 +796,7 @@ fn build_highlight_settings(elem: HighlightMessage) -> Option<HighlightSettings>
 #[tauri::command]
 async fn set_highlights(
     highlights: Vec<HighlightMessage>,
+    groups: Vec<mcp::HighlightGroup>,
     state: tauri::State<'_, AppState>,
 ) -> Result<(), String> {
     let hilights_settings: Vec<HighlightSettings> = highlights
@@ -799,6 +804,8 @@ async fn set_highlights(
         .filter_map(build_highlight_settings)
         .collect();
     *state.highlights.lock().await = Arc::new(hilights_settings);
+    // Stored before the notification, so an MCP tool woken by it reads the new groups
+    *state.highlight_groups.lock().unwrap_or_else(|e| e.into_inner()) = groups;
     state.highlights_updated.notify_waiters();
     Ok(())
 }
