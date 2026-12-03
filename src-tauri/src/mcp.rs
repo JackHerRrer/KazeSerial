@@ -357,11 +357,19 @@ pub struct AddHighlightParams {
 }
 
 /// One group of the Highlight tab, with its rules in priority order.
-#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default)]
 pub struct HighlightGroup {
     pub name: String,
+    /// False when the user disabled the group: its rules are kept but not applied.
+    pub enabled: bool,
     pub rules: Vec<HighlightRule>,
+}
+
+impl Default for HighlightGroup {
+    fn default() -> Self {
+        Self { name: String::new(), enabled: true, rules: Vec::new() }
+    }
 }
 
 #[derive(Serialize, schemars::JsonSchema)]
@@ -751,7 +759,8 @@ impl KazeMcp {
         name = "get_highlights",
         description = "The user's highlight rules, as shown in the Highlight tab: named groups in \
                        order, each with its rules. Rules apply group after group, and in each \
-                       group from first to last. Call it to know which groups exist before \
+                       group from first to last; the rules of a group with `enabled` false are \
+                       not applied. Call it to know which groups exist before \
                        add_highlight, or to see which patterns the user already highlights."
     )]
     async fn get_highlights(&self) -> Json<HighlightsOutput> {
@@ -771,7 +780,8 @@ impl KazeMcp {
                        already shown before this returns, so get_focus_logs includes the lines \
                        it flags. The rules are sorted into named groups (see get_highlights): \
                        the rule goes at the end of `group`, created if no group has that name, \
-                       or of the last group without it. Tell the user what you added and where \
+                       or of the last group without it. A rule added to a disabled group is not \
+                       applied until the user enables the group. Tell the user what you added and where \
                        — they can edit or delete it in the Highlight tab."
     )]
     async fn add_highlight(
@@ -963,7 +973,7 @@ mod tests {
                 "case_sensitive": false, "whole_line": false, "advanced": true,
                 "advanced_selections": [{ "id": 3, "color": "#445566", "selector": "1" }],
                 "focus": true, "remove": false }] },
-                { "id": 4, "name": "Empty", "rules": [] }]"##,
+                { "id": 4, "name": "Empty", "enabled": false, "rules": [] }]"##,
         )
         .unwrap();
         assert_eq!(groups.len(), 2);
@@ -975,6 +985,9 @@ mod tests {
             vec![HighlightSelection { color: "#445566".into(), selector: "1".into() }]
         );
         assert!(groups[1].rules.is_empty());
+        // Enabled unless the window says otherwise
+        assert!(groups[0].enabled);
+        assert!(!groups[1].enabled);
     }
 
     #[test]

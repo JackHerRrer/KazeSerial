@@ -178,18 +178,23 @@ const createDefaultHighlight = (): HighligtConfig => ({
 });
 
 const DEFAULT_GROUP_NAME = 'Default';
+// Rules of a disabled group stay editable but look inactive
+const DISABLED_GROUP_OPACITY = 0.45;
 const NEW_GROUP_NAME = 'New group';
 
 /** Group of rules of the table: only to make a long list of rules easier to read */
 interface HighlightGroup {
     id: number;
     name: string;
+    // The rules of a disabled group are kept but not applied
+    enabled: boolean;
     rules: HighligtConfig[];
 }
 
 interface PersistedHighlightGroup {
     id?: number;
     name?: string;
+    enabled?: boolean;
     rules?: PersistedHighlightConfig[];
 }
 
@@ -200,7 +205,7 @@ interface PersistedHighlightFile {
 
 const newId = (): number => Date.now() + Math.floor(Math.random() * 1000000);
 
-const createGroup = (name: string, rules: HighligtConfig[] = []): HighlightGroup => ({ id: newId(), name, rules });
+const createGroup = (name: string, rules: HighligtConfig[] = []): HighlightGroup => ({ id: newId(), name, enabled: true, rules });
 
 const toHighlightPayload = (highlights: HighligtConfig[]): HighlightMessagePayload[] =>
     highlights.map((highlight) => {
@@ -220,8 +225,9 @@ const toHighlightPayload = (highlights: HighligtConfig[]): HighlightMessagePaylo
         };
     });
 
-/** Rules of all the groups, in priority order: group after group, as the backend applies them */
-const flattenRules = (groups: HighlightGroup[]): HighligtConfig[] => groups.flatMap((group) => group.rules);
+/** Rules of the enabled groups, in priority order: group after group, as the backend applies them */
+const flattenEnabledRules = (groups: HighlightGroup[]): HighligtConfig[] =>
+    groups.flatMap((group) => group.enabled ? group.rules : []);
 
 /** Groups as stored in highlight_settings.json and in the files written by Save */
 const toPersistedFile = (groups: HighlightGroup[]) => ({ groups });
@@ -243,9 +249,9 @@ export function useCustomHilightsState(): [HighlightGroup[] | undefined, SetGrou
     const customSetValue = useCallback<SetGroups>((newValue, { refresh = true, persist = true } = {}) => {
         setValue(newValue);
         invoke<void>('set_highlights', {
-            highlights: toHighlightPayload(flattenRules(newValue)),
+            highlights: toHighlightPayload(flattenEnabledRules(newValue)),
             // Read by the MCP get_highlights tool; the backend ignores the ids
-            groups: newValue.map((group) => ({ name: group.name, rules: group.rules })),
+            groups: newValue.map((group) => ({ name: group.name, enabled: group.enabled, rules: group.rules })),
         })
             .then(() => {
                 if (refresh) {
@@ -332,6 +338,7 @@ function parsePersistedGroups(data: unknown): HighlightGroup[] {
     const parsed = groups.map((g) => ({
         id: g.id ?? newId(),
         name: typeof g.name === 'string' && g.name.trim() ? g.name : DEFAULT_GROUP_NAME,
+        enabled: g.enabled ?? true,
         rules: (g.rules ?? []).map(parsePersistedHighlight),
     }));
     return parsed.length > 0 ? parsed : [createGroup(DEFAULT_GROUP_NAME)];
@@ -706,7 +713,7 @@ const HighLighSettings: React.FC = () => {
                 <TableRow
                     {...dropHandlers({ kind: 'rule', groupId: group.id, rule: filter })}
                     sx={{
-                        opacity: isDragged(group.id, filter.id) ? 0.6 : 1,
+                        opacity: isDragged(group.id, filter.id) ? 0.6 : group.enabled ? 1 : DISABLED_GROUP_OPACITY,
                         ...(filter.advanced && filter.advanced_selections.length > 0 && { '& td, & th': { borderBottom: 'none' } }),
                         ...indicatorSx(`rule:${filter.id}`),
                     }}
@@ -872,7 +879,7 @@ const HighLighSettings: React.FC = () => {
                 {filter.advanced && (
                     <TableRow
                         {...dropHandlers({ kind: 'child', groupId: group.id, rule: filter })}
-                        sx={{ opacity: isDragged(group.id, filter.id) ? 0.6 : 1, ...indicatorSx(`child:${filter.id}`) }}
+                        sx={{ opacity: isDragged(group.id, filter.id) ? 0.6 : group.enabled ? 1 : DISABLED_GROUP_OPACITY, ...indicatorSx(`child:${filter.id}`) }}
                     >
                         {RULE_INDENT_CELL}
                         <TableCell
@@ -984,6 +991,14 @@ const HighLighSettings: React.FC = () => {
                             >
                                 {collapsed ? <ChevronRightIcon fontSize="small" /> : <ExpandMoreIcon fontSize="small" />}
                             </IconButton>
+                            <Tooltip title={group.enabled ? 'Disable the rules of this group' : 'Enable the rules of this group'} placement="top" arrow>
+                                <Checkbox
+                                    size="small"
+                                    checked={group.enabled}
+                                    onChange={(e) => updateGroup(group.id, g => ({ ...g, enabled: e.target.checked }))}
+                                    sx={{ p: 0.25 }}
+                                />
+                            </Tooltip>
                             {renamingGroupId === group.id ? (
                                 <GroupNameField initial={group.name} onDone={(name) => handleRenameDone(group.id, name)} />
                             ) : (
@@ -997,7 +1012,7 @@ const HighLighSettings: React.FC = () => {
                                     }}
                                     sx={{ flex: 1, minWidth: 0, cursor: 'pointer', userSelect: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                                 >
-                                    <Box component="span" sx={{ fontWeight: 'bold' }}>{group.name}</Box>
+                                    <Box component="span" sx={{ fontWeight: 'bold', color: group.enabled ? undefined : 'text.disabled' }}>{group.name}</Box>
                                     <Box component="span" sx={{ color: 'text.secondary', ml: 0.75 }}>({group.rules.length})</Box>
                                 </Box>
                             )}
