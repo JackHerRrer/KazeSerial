@@ -328,10 +328,10 @@ The rules are sorted into **groups**, only to make a long list of rules easier t
   | Rename | | `EditIcon` button, at the right end of the cell. Turns the name into a text field, with the name selected. Enter or leaving the field keeps the new name, Escape keeps the previous one. A name left empty (spaces only) keeps the previous one |
   | Delete | Delete | `DeleteIcon` button. Deletes the group **and its rules**, without confirmation. Disabled when only one group is left, so there is always a group to put rules in |
 
-- **Indentation**: the rows of a group (rules, advanced child rows, `+` row) start with an empty 8px **Indent** column without bottom border, which the group header spans. With the 4px left padding of the panel, the rules stay where they would be at 12px without this column, while the handle and chevron of the group header are shifted about 8px to the left of the rules.
+- **Indentation**: the rows of a group (rules, advanced child rows, **Add rule** row) start with an empty 8px **Indent** column without bottom border, which the group header spans. With the 4px left padding of the panel, the rules stay where they would be at 12px without this column, while the handle and chevron of the group header are shifted about 8px to the left of the rules.
 - **Default group**: with no saved rules (first launch), the table has a single empty group named **Default**. It is a group like the others: it can be renamed, moved and deleted (when it is not the only one).
 - **Collapse**: a collapsed group shows only its header row. Its rules are still applied to the logs. The collapsed state is not saved: at launch and after a Load, every group is collapsed except the last one, where the MCP `add_highlight` tool adds its rules by default.
-- **Adding a rule**: the last row of an expanded group has a `+` button (centered, as before), which appends a new rule to that group.
+- **Adding a rule**: the last row of an expanded group has a centered **Add rule** button, which appends a new rule to that group. It has the same style as the **Add group** button: MUI text `Button` (small, primary color, no uppercase) with an `AddIcon` before the label.
 - **Adding a group**: below the last group, a `+` button with the label **Add group** appends a group named **New group**, expanded, with no rule, and opens the rename field on its name.
 - **Priority**: the rules are applied group after group, from top to bottom, and in each group from top to bottom, as if the table were a single list (see [Highlight processing pipeline](#highlight-processing-pipeline-process_line)). Moving a group thus changes the priority of its rules.
 
@@ -368,7 +368,7 @@ Every option cell has a MUI `Tooltip` (placement `top`, with arrow). Each toolti
 - **ADVANCED**: *"Enable advanced mode to colorize individual regex capture groups with different colors (requires regex)"*
 - **Delete**: *"Delete this rule"*
 
-The buttons of a group header have their own tooltips: *"Rename this group"* and *"Delete this group and its rules"*. The `+` of a group has *"Add a rule to this group"*.
+The buttons of a group header have their own tooltips: *"Rename this group"* and *"Delete this group and its rules"*.
 
 ### Drag-and-drop reordering
 - Each rule row and each group header has a drag handle (left column)
@@ -380,7 +380,7 @@ The buttons of a group header have their own tooltips: *"Rename this group"* and
   |---|---|
   | A rule row (or its advanced child row) | Before or after that rule, depending on the half of the row under the pointer, in the group of that rule |
   | A group header | First rule of that group (indicator below the header). Works for an empty or collapsed group, which stays collapsed |
-  | The `+` row of a group | Last rule of that group (indicator above the row) |
+  | The **Add rule** row of a group | Last rule of that group (indicator above the row) |
 
 - **A group** is moved with its rules, before or after another group:
 

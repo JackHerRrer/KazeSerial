@@ -127,7 +127,7 @@ const TABLE_MIN_WIDTH =
     ADVANCED_COLUMN_WIDTH +
     ACTION_COLUMN_WIDTH;
 
-/** Empty first cell of the rows of a group (rules, advanced rows, `+` row), without bottom border so the rules look indented */
+/** Empty first cell of the rows of a group (rules, advanced rows, Add rule row), without bottom border so the rules look attached to their group */
 const RULE_INDENT_CELL = (
     <TableCell sx={{ width: RULE_INDENT_WIDTH, minWidth: RULE_INDENT_WIDTH, maxWidth: RULE_INDENT_WIDTH, p: 0, borderBottom: 'none' }} />
 );
@@ -609,7 +609,7 @@ const HighLighSettings: React.FC = () => {
         setGroups(without);
     };
 
-    /** Last row shown of a group: its header when collapsed, its `+` row otherwise */
+    /** Last row shown of a group: its header when collapsed, its Add rule row otherwise */
     const lastRowKey = (groupId: number) => collapsedGroupIds.has(groupId) ? `header:${groupId}` : `add:${groupId}`;
 
     /** What dropping the dragged rule or group on `target` would do, or null when it cannot be dropped there */
@@ -1032,11 +1032,10 @@ const HighLighSettings: React.FC = () => {
                         <TableCell sx={{ p: 0, borderBottom: 'none' }} />
                         <TableCell colSpan={9} align="center" sx={{ p: 0 }}>
                             <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 34 }}>
-                                <Tooltip title="Add a rule to this group" placement="top" arrow>
-                                    <IconButton size="small" sx={{ p: 0.5 }} onClick={() => handleAddHighlight(group.id)}>
-                                        <AddIcon />
-                                    </IconButton>
-                                </Tooltip>
+                                {/* Same style as the Add group button */}
+                                <Button size="small" startIcon={<AddIcon />} onClick={() => handleAddHighlight(group.id)} sx={{ textTransform: 'none' }}>
+                                    Add rule
+                                </Button>
                             </Box>
                         </TableCell>
                     </TableRow>
