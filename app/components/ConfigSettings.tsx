@@ -228,6 +228,9 @@ const ConfigSettings: React.FC<ConfigSettingsProps> = ({ config, onConfigChange 
       <Divider sx={{ my: 1.5 }} />
       <SectionTitle>MCP server</SectionTitle>
       <McpSettings port={config.mcpPort} onPortChange={(mcpPort) => onConfigChange({ mcpPort })} />
+      <Divider sx={{ my: 1.5 }} />
+      <SectionTitle>Updates</SectionTitle>
+      {checkbox('Check for a new version at launch', 'checkForUpdates')}
       {appVersion && (
         <Typography variant="caption" sx={{ mt: 'auto', pt: 2, alignSelf: 'flex-end', color: 'text.secondary' }}>
           KazeSerial v{appVersion}

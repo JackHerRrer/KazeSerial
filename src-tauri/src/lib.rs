@@ -1460,7 +1460,8 @@ const DEFAULT_MCP_PORT: u16 = 9339;
 pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
-        .plugin(tauri_plugin_fs::init());
+        .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_opener::init());
 
     builder
         .setup(|app| {

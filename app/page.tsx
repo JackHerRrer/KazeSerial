@@ -24,6 +24,7 @@ import MenuItem from '@mui/material/MenuItem';
 import { save } from '@tauri-apps/plugin-dialog';
 import { writeTextFile } from '@tauri-apps/plugin-fs';
 import ControlPanel from './components/ControlPanel';
+import UpdateDialog from './components/UpdateDialog';
 import ToolbarButton from './components/ToolbarButton';
 import SearchBar from './components/SearchBar';
 import SendBar from './components/SendBar';
@@ -134,7 +135,7 @@ export default function Home() {
   const ignoreMainScrollUntilRef = useRef(0);
   const ignoreFocusScrollUntilRef = useRef(0);
 
-  const [config, updateConfig] = useAppConfig();
+  const [config, updateConfig, isConfigLoaded] = useAppConfig();
   const [logs, setLogs] = useState<SerialMessage[]>([]);
   const [focusLogs, setFocusLogs] = useState<SerialMessage[]>([]);
   const [mainList] = useState(() => createLineList(setLogs));
@@ -688,6 +689,7 @@ export default function Home() {
             )}
           </Resizable>
         </Container>
+        <UpdateDialog enabled={isConfigLoaded && config.checkForUpdates} />
     </ThemeProvider>
   );
 }

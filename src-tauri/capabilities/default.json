@@ -17,6 +17,7 @@
     "fs:allow-rename",
     "fs:allow-exists",
     "fs:allow-app-write-recursive",
-    "dialog:default"
+    "dialog:default",
+    "opener:default"
   ]
 }

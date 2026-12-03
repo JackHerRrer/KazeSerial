@@ -33,6 +33,8 @@ export type AppConfig = {
   logFileMaxLines: number;
   // Chosen in the send bar under the main terminal
   sendLineEnding: LineEnding;
+  // At launch, look for a newer release on GitHub and tell the user about it
+  checkForUpdates: boolean;
 };
 
 export const DEFAULT_APP_CONFIG: AppConfig = {
@@ -54,4 +56,5 @@ export const DEFAULT_APP_CONFIG: AppConfig = {
   logFileMaxFiles: 10,
   logFileMaxLines: 10000,
   sendLineEnding: 'lf',
+  checkForUpdates: true,
 };

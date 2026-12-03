@@ -6,9 +6,13 @@ import { AppConfig, DEFAULT_APP_CONFIG } from '../types/AppConfig';
 
 const CONFIG_FILE = 'app_config.json';
 
-/** Application settings, loaded from and saved to AppConfig/app_config.json */
-export function useAppConfig(): [AppConfig, (changes: Partial<AppConfig>) => void] {
+/**
+ * Application settings, loaded from and saved to AppConfig/app_config.json. The last value tells whether the file
+ * has been read yet (or found missing), for actions at launch that depend on the settings.
+ */
+export function useAppConfig(): [AppConfig, (changes: Partial<AppConfig>) => void, boolean] {
   const [config, setConfig] = useState<AppConfig>(DEFAULT_APP_CONFIG);
+  const [isLoaded, setIsLoaded] = useState(false);
   // Set by updateConfig, so the changes are saved but not the settings just loaded from the file
   const isChangedRef = useRef(false);
 
@@ -17,7 +21,8 @@ export function useAppConfig(): [AppConfig, (changes: Partial<AppConfig>) => voi
       // Defaults fill in settings added after the file was written
       .then(contents => setConfig({ ...DEFAULT_APP_CONFIG, ...JSON.parse(contents) }))
       // Missing on first launch: keep the defaults
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setIsLoaded(true));
   }, []);
 
   useEffect(() => {
@@ -33,5 +38,5 @@ export function useAppConfig(): [AppConfig, (changes: Partial<AppConfig>) => voi
     setConfig(previous => ({ ...previous, ...changes }));
   }, []);
 
-  return [config, updateConfig];
+  return [config, updateConfig, isLoaded];
 }
