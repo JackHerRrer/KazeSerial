@@ -987,8 +987,14 @@ const HighLighSettings: React.FC = () => {
                             {renamingGroupId === group.id ? (
                                 <GroupNameField initial={group.name} onDone={(name) => handleRenameDone(group.id, name)} />
                             ) : (
+                                // A double click renames, like the pencil. Its first click has collapsed or expanded the
+                                // group and its second one is ignored (detail 2), so the double click toggles it back
                                 <Box
-                                    onClick={() => toggleGroupCollapsed(group.id)}
+                                    onClick={(e) => { if (e.detail <= 1) toggleGroupCollapsed(group.id); }}
+                                    onDoubleClick={() => {
+                                        toggleGroupCollapsed(group.id);
+                                        setRenamingGroupId(group.id);
+                                    }}
                                     sx={{ flex: 1, minWidth: 0, cursor: 'pointer', userSelect: 'none', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                                 >
                                     <Box component="span" sx={{ fontWeight: 'bold' }}>{group.name}</Box>

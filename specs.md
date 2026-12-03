@@ -323,7 +323,7 @@ The rules are sorted into **groups**, only to make a long list of rules easier t
   | Part | Column | Description |
   |---|---|---|
   | Drag handle | Indent and Drag handle (one cell) | `DragIndicatorIcon` on the left of the cell, to move the whole group, see [Drag-and-drop reordering](#drag-and-drop-reordering) |
-  | Chevron | Search to Advanced (one cell) | `ExpandMoreIcon` when expanded, `ChevronRightIcon` when collapsed, pulled 8px to the left (negative margin) next to the drag handle. Clicking the chevron or the name collapses or expands the group |
+  | Chevron | Search to Advanced (one cell) | `ExpandMoreIcon` when expanded, `ChevronRightIcon` when collapsed, pulled 8px to the left (negative margin) next to the drag handle. Clicking the chevron or the name collapses or expands the group. Double-clicking the name renames the group, like the Rename button, and leaves the group collapsed or expanded as it was |
   | Name | | The group name in bold, followed by the number of rules of the group in secondary color, e.g. `Network (4)` |
   | Rename | | `EditIcon` button, at the right end of the cell. Turns the name into a text field, with the name selected. Enter or leaving the field keeps the new name, Escape keeps the previous one. A name left empty (spaces only) keeps the previous one |
   | Delete | Delete | `DeleteIcon` button. Deletes the group **and its rules**, without confirmation. Disabled when only one group is left, so there is always a group to put rules in |
