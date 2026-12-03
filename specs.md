@@ -25,6 +25,8 @@ The app uses a **dark theme** throughout.
 | File dialogs | `tauri-plugin-dialog` |
 | Local time (log files) | `chrono` crate |
 
+The MUI theme (`darkTheme` in `page.tsx`) also turns off text transform on buttons, and makes every `Tooltip` non-interactive (`disableInteractive` by default): a tooltip closes as soon as the pointer leaves its element, even onto the tooltip itself, so it never stays over other controls.
+
 ---
 
 ## Layout

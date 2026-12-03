@@ -41,6 +41,10 @@ let demoTime = 0;
 const darkTheme = createTheme({
   palette: { mode: 'dark' },
   typography: { button: { textTransform: 'none' } },
+  components: {
+    // A tooltip closes when the pointer leaves its element, even onto the tooltip, so it never stays over other controls
+    MuiTooltip: { defaultProps: { disableInteractive: true } },
+  },
 });
 
 // Scrolls the list so that row `rowIndex` is at its bottom
