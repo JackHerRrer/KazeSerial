@@ -15,6 +15,7 @@ import SectionTitle from './SectionTitle';
 import Tooltip from '@mui/material/Tooltip';
 import type { SxProps, Theme } from '@mui/material/styles';
 import { invoke } from '@tauri-apps/api/core';
+import { getVersion } from '@tauri-apps/api/app';
 import { open } from '@tauri-apps/plugin-dialog';
 import { AppConfig } from '../types/AppConfig';
 import { formatTimestamp, TIMESTAMP_FORMATS } from '../utils/timestamp';
@@ -91,6 +92,14 @@ const ConfigSettings: React.FC<ConfigSettingsProps> = ({ config, onConfigChange 
   }, []);
   const logFolder = config.logFileFolder || defaultLogFolder;
 
+  // Version of the application, as set in the Tauri configuration
+  const [appVersion, setAppVersion] = useState('');
+  useEffect(() => {
+    getVersion()
+      .then(setAppVersion)
+      .catch((err: unknown) => console.error(err));
+  }, []);
+
   const chooseLogFolder = async () => {
     const folder = await open({ directory: true, defaultPath: logFolder || undefined });
     if (typeof folder === 'string') onConfigChange({ logFileFolder: folder });
@@ -104,7 +113,8 @@ const ConfigSettings: React.FC<ConfigSettingsProps> = ({ config, onConfigChange 
   };
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column' }}>
+    // Fills the panel so the version can sit at its bottom right
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100%' }}>
       <SectionTitle>Display</SectionTitle>
       {checkbox('Show line numbers', 'showLineNumbers')}
       {checkbox('Show minimap', 'showMinimap')}
@@ -218,6 +228,11 @@ const ConfigSettings: React.FC<ConfigSettingsProps> = ({ config, onConfigChange 
       <Divider sx={{ my: 1.5 }} />
       <SectionTitle>MCP server</SectionTitle>
       <McpSettings port={config.mcpPort} onPortChange={(mcpPort) => onConfigChange({ mcpPort })} />
+      {appVersion && (
+        <Typography variant="caption" sx={{ mt: 'auto', pt: 2, alignSelf: 'flex-end', color: 'text.secondary' }}>
+          KazeSerial v{appVersion}
+        </Typography>
+      )}
     </Box>
   );
 };
