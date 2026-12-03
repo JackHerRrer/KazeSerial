@@ -1,6 +1,6 @@
 [package]
 name = "kaze-serial"
-version = "0.1.4"
+version = "0.1.5"
 description = "A modern serial terminal with on-the-fly log highlighting"
 authors = ["you"]
 license = ""
