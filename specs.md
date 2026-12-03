@@ -330,7 +330,7 @@ The rules are sorted into **groups**, only to make a long list of rules easier t
 
 - **Indentation**: the rows of a group (rules, advanced child rows, `+` row) start with an empty 8px **Indent** column without bottom border, which the group header spans. With the 4px left padding of the panel, the rules stay where they would be at 12px without this column, while the handle and chevron of the group header are shifted about 8px to the left of the rules.
 - **Default group**: with no saved rules (first launch), the table has a single empty group named **Default**. It is a group like the others: it can be renamed, moved and deleted (when it is not the only one).
-- **Collapse**: a collapsed group shows only its header row. Its rules are still applied to the logs. The collapsed state is not saved: every group is expanded at launch and after a Load.
+- **Collapse**: a collapsed group shows only its header row. Its rules are still applied to the logs. The collapsed state is not saved: at launch and after a Load, every group is collapsed except the last one, where the MCP `add_highlight` tool adds its rules by default.
 - **Adding a rule**: the last row of an expanded group has a `+` button (centered, as before), which appends a new rule to that group.
 - **Adding a group**: below the last group, a `+` button with the label **Add group** appends a group named **New group**, expanded, with no rule, and opens the rename field on its name.
 - **Priority**: the rules are applied group after group, from top to bottom, and in each group from top to bottom, as if the table were a single list (see [Highlight processing pipeline](#highlight-processing-pipeline-process_line)). Moving a group thus changes the priority of its rules.

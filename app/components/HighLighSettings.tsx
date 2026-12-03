@@ -319,6 +319,10 @@ function parsePersistedHighlight(h: PersistedHighlightConfig): HighligtConfig {
  * Parses the content of highlight_settings.json or of a file opened with Load. A file of the
  * former format, a plain array of rules, becomes a single Default group.
  */
+/** Groups collapsed at launch and after a Load: all but the last one, where new rules usually go */
+const allButLastGroupIds = (groups: HighlightGroup[]): ReadonlySet<number> =>
+    new Set(groups.slice(0, -1).map((g) => g.id));
+
 function parsePersistedGroups(data: unknown): HighlightGroup[] {
     if (Array.isArray(data)) {
         return [createGroup(DEFAULT_GROUP_NAME, (data as PersistedHighlightConfig[]).map(parsePersistedHighlight))];
@@ -411,7 +415,7 @@ const HighLighSettings: React.FC = () => {
     const [groups, setGroups] = useCustomHilightsState();
     const [dragged, setDragged] = useState<DragSource | null>(null);
     const [dropIndicator, setDropIndicator] = useState<DropResolution['indicator'] | null>(null);
-    // UI state only, not saved: every group is expanded at launch
+    // UI state only, not saved: every group but the last is collapsed at launch and after a Load
     const [collapsedGroupIds, setCollapsedGroupIds] = useState<ReadonlySet<number>>(new Set());
     const [renamingGroupId, setRenamingGroupId] = useState<number | null>(null);
 
@@ -419,8 +423,10 @@ const HighLighSettings: React.FC = () => {
     useEffect(() => {
         readTextFile('highlight_settings.json', { baseDir: BaseDirectory.AppConfig })
             .then(result => {
+                const loaded = parsePersistedGroups(JSON.parse(result));
                 // No refresh for the saved rules: at launch there are no logs yet
-                setGroups(parsePersistedGroups(JSON.parse(result)), { refresh: false });
+                setGroups(loaded, { refresh: false });
+                setCollapsedGroupIds(allButLastGroupIds(loaded));
             })
             .catch(e => {
                 console.error('Failed to load highlights:', e);
@@ -1053,9 +1059,9 @@ const HighLighSettings: React.FC = () => {
                         if (!filePath) return;
                         try {
                             const result = await readTextFile(filePath);
-                            setGroups(parsePersistedGroups(JSON.parse(result)));
-                            // Every group of the loaded file is expanded
-                            setCollapsedGroupIds(new Set());
+                            const loaded = parsePersistedGroups(JSON.parse(result));
+                            setGroups(loaded);
+                            setCollapsedGroupIds(allButLastGroupIds(loaded));
                             setRenamingGroupId(null);
                         } catch (e) {
                             console.error('Failed to load highlights:', e);
